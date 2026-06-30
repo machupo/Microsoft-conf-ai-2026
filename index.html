@@ -1,0 +1,912 @@
+<title>Microsoft AI Tour · My Schedule</title>
+<style>
+:root {
+  --navy: #0B1D3A;
+  --blue: #0078D4;
+  --ice: #EEF5FB;
+  --slate: #1E3A5F;
+  --steel: #4A6481;
+  --muted: #7892AA;
+  --amber: #F59E0B;
+  --amber-bg: #FFFBEB;
+  --white: #FFFFFF;
+  --border: #D1DFEE;
+  --break-bg: #E5F2FC;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  background: var(--ice);
+  color: var(--navy);
+  font-size: 14px;
+  line-height: 1.5;
+  min-height: 100vh;
+}
+
+/* Header */
+.hdr {
+  background: var(--navy);
+  height: 54px;
+  display: flex;
+  align-items: center;
+  padding: 0 20px;
+  gap: 14px;
+  position: sticky;
+  top: 0;
+  z-index: 200;
+}
+.ms-logo {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+  gap: 2.5px;
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+.ms-logo b { display: block; border-radius: 1px; }
+.ms-logo b:nth-child(1) { background: #F35020; }
+.ms-logo b:nth-child(2) { background: #80B901; }
+.ms-logo b:nth-child(3) { background: #05A6F0; }
+.ms-logo b:nth-child(4) { background: #FFBA08; }
+.hdr-name { font-size: 14px; font-weight: 600; color: #fff; letter-spacing: 0.01em; }
+.hdr-name span { font-weight: 400; color: rgba(255,255,255,0.45); font-size: 12px; margin-left: 6px; }
+.hdr-gap { flex: 1; }
+.agenda-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid rgba(255,255,255,0.22);
+  background: rgba(255,255,255,0.09);
+  border-radius: 4px;
+  color: #fff;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  padding: 6px 14px;
+  cursor: pointer;
+  transition: background 0.13s;
+}
+.agenda-btn:hover { background: rgba(255,255,255,0.17); }
+.agenda-pill {
+  background: var(--amber);
+  color: #1a1000;
+  font-size: 11px;
+  font-weight: 700;
+  border-radius: 10px;
+  padding: 1px 7px;
+  min-width: 20px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Tabs */
+.tabs {
+  background: var(--white);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 0 20px;
+  position: sticky;
+  top: 54px;
+  z-index: 100;
+}
+.tabs::-webkit-scrollbar { display: none; }
+.tab {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 13px 16px 11px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--steel);
+  background: none;
+  border: none;
+  border-bottom: 3px solid transparent;
+  margin-bottom: -1px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 0.13s, border-color 0.13s;
+}
+.tab:hover { color: var(--navy); }
+.tab.active { color: var(--navy); font-weight: 600; border-bottom-color: var(--tc, #0078D4); }
+.tab-pip { width: 8px; height: 8px; border-radius: 50%; background: var(--tc, #0078D4); flex-shrink: 0; }
+.tab-hall { font-size: 10px; font-weight: 400; color: var(--muted); }
+
+/* Body layout */
+.body-wrap { transition: padding-right 0.28s ease; }
+.body-wrap.drawer-open { padding-right: 348px; }
+.sessions-pane { max-width: 700px; margin: 0 auto; padding: 24px 20px; }
+
+/* Track banner */
+.track-banner {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 16px 18px;
+  margin-bottom: 16px;
+}
+.track-bar { width: 5px; height: 44px; border-radius: 3px; background: var(--tc, #0078D4); flex-shrink: 0; }
+.track-banner-name { font-size: 18px; font-weight: 700; line-height: 1.2; }
+.track-banner-hall { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+/* Section label */
+.sec-label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--muted);
+  padding: 18px 0 8px;
+}
+.sec-label::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+/* Session card */
+.card {
+  display: flex;
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  overflow: hidden;
+  margin-bottom: 8px;
+  transition: box-shadow 0.13s;
+}
+.card:hover { box-shadow: 0 2px 10px rgba(10,30,60,0.07); }
+.card.starred { border-color: var(--amber); background: var(--amber-bg); }
+.card.is-break { background: var(--break-bg); border-color: #B6D6EF; }
+.card-stripe { width: 4px; flex-shrink: 0; background: var(--tc, #0078D4); }
+.card.is-break .card-stripe { background: #7EB8D8; }
+.card-body { flex: 1; padding: 13px 15px; min-width: 0; }
+.card-time {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--muted);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+  margin-bottom: 3px;
+}
+.card.is-break .card-time { color: #6099B8; }
+.card-subtag {
+  display: inline-block;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  background: var(--tc, #0078D4);
+  color: #fff;
+  padding: 2px 7px;
+  border-radius: 2px;
+  margin-bottom: 5px;
+  opacity: 0.82;
+}
+.card-title { font-size: 14px; font-weight: 600; line-height: 1.35; margin-bottom: 6px; text-wrap: balance; }
+.card.is-break .card-title { font-weight: 500; color: var(--slate); }
+.card-speakers { font-size: 11.5px; color: var(--steel); line-height: 1.65; }
+.card-speakers b { font-weight: 600; color: var(--navy); }
+.card-speakers em { font-style: normal; color: var(--muted); }
+
+/* Card actions */
+.card-acts {
+  display: flex;
+  flex-direction: column;
+  padding: 10px 10px 10px 4px;
+  gap: 4px;
+  flex-shrink: 0;
+}
+.act {
+  width: 28px;
+  height: 28px;
+  border-radius: 4px;
+  border: 1px solid transparent;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: 14px;
+  color: var(--muted);
+  transition: all 0.12s;
+  line-height: 1;
+}
+.act:hover { background: var(--ice); border-color: var(--border); color: var(--navy); }
+.act.star-on { color: var(--amber); background: #FFF7DC; border-color: #F8D66B; }
+
+/* Edit form */
+.edit-wrap { flex: 1; padding: 14px 16px 14px 15px; }
+.ef-row { display: flex; gap: 10px; margin-bottom: 10px; }
+.ef-col { display: flex; flex-direction: column; gap: 3px; flex: 1; }
+.ef-col.tc { flex: 0 0 130px; }
+.ef-label { font-size: 9.5px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.ef-input {
+  font-family: inherit;
+  font-size: 13px;
+  padding: 6px 9px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: var(--navy);
+  background: #fff;
+  outline: none;
+  transition: border-color 0.12s, box-shadow 0.12s;
+}
+.ef-input:focus { border-color: var(--blue); box-shadow: 0 0 0 2px rgba(0,120,212,0.14); }
+textarea.ef-input { resize: vertical; min-height: 80px; line-height: 1.55; }
+.ef-btns { display: flex; gap: 8px; }
+.ef-save, .ef-cancel {
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 6px 14px;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.12s;
+}
+.ef-save { background: var(--blue); color: #fff; border: 1px solid var(--blue); }
+.ef-save:hover { background: #006BBD; }
+.ef-cancel { background: transparent; color: var(--steel); border: 1px solid var(--border); }
+.ef-cancel:hover { background: var(--ice); }
+
+/* Agenda drawer */
+.drawer {
+  position: fixed;
+  top: 54px;
+  right: 0;
+  width: 348px;
+  height: calc(100vh - 54px);
+  background: var(--white);
+  border-left: 1px solid var(--border);
+  overflow: hidden;
+  transform: translateX(100%);
+  transition: transform 0.28s ease;
+  z-index: 150;
+  display: flex;
+  flex-direction: column;
+}
+.drawer.open { transform: translateX(0); }
+.drawer-head {
+  padding: 18px 18px 14px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.drawer-title { font-size: 15px; font-weight: 700; }
+.drawer-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.drawer-reset {
+  font-size: 11px;
+  color: var(--muted);
+  background: none;
+  border: none;
+  font-family: inherit;
+  cursor: pointer;
+  margin-top: 8px;
+  padding: 0;
+  text-decoration: underline;
+  text-decoration-style: dotted;
+}
+.drawer-reset:hover { color: #C41E3A; }
+.drawer-scroll { flex: 1; overflow-y: auto; }
+.drawer-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 48px 20px;
+  color: var(--muted);
+  text-align: center;
+  height: 100%;
+}
+.drawer-empty-icon { font-size: 28px; margin-bottom: 10px; opacity: 0.3; }
+.drawer-empty-txt { font-size: 13px; line-height: 1.55; }
+.ag-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 13px 16px;
+  border-bottom: 1px solid var(--border);
+  transition: background 0.1s;
+}
+.ag-item:hover { background: var(--ice); }
+.ag-time {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  padding-top: 2px;
+  letter-spacing: 0.04em;
+  min-width: 54px;
+}
+.ag-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; margin-top: 4px; }
+.ag-content { flex: 1; min-width: 0; }
+.ag-title { font-size: 12.5px; font-weight: 600; line-height: 1.35; margin-bottom: 1px; }
+.ag-track { font-size: 11px; color: var(--muted); }
+.ag-rm {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 17px;
+  color: var(--muted);
+  flex-shrink: 0;
+  line-height: 1;
+  padding: 1px;
+  transition: color 0.12s;
+}
+.ag-rm:hover { color: #C41E3A; }
+
+button:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .body-wrap, .drawer { transition: none !important; }
+}
+@media (max-width: 640px) {
+  .body-wrap.drawer-open { padding-right: 0; }
+  .drawer { width: 100%; }
+  .tab-hall { display: none; }
+  .hdr-name span { display: none; }
+}
+</style>
+
+<header class="hdr">
+  <div class="ms-logo"><b></b><b></b><b></b><b></b></div>
+  <div class="hdr-name">Microsoft AI Tour<span>Tel Aviv · 2026</span></div>
+  <div class="hdr-gap"></div>
+  <button class="agenda-btn" onclick="toggleDrawer()">
+    ★ My Agenda <span class="agenda-pill" id="agenda-count">0</span>
+  </button>
+</header>
+
+<nav class="tabs" id="tabs"></nav>
+
+<div class="body-wrap" id="body-wrap">
+  <div class="sessions-pane" id="sessions-pane"></div>
+</div>
+
+<aside class="drawer" id="drawer">
+  <div class="drawer-head">
+    <div class="drawer-title">My Agenda</div>
+    <div class="drawer-sub" id="drawer-sub">Select sessions to build your day</div>
+    <button class="drawer-reset" onclick="resetData()">Reset all edits to original</button>
+  </div>
+  <div class="drawer-scroll" id="agenda-content"></div>
+</aside>
+
+<script>
+// ── Data ─────────────────────────────────────────────────────────────────────
+const SOURCE = [
+  {
+    id:'main', name:'Main Stage', hall:'Hall B', color:'#C41E3A',
+    sessions:[
+      { id:'m1', time:'9:30', title:'Opening Performance & Event Keynote Opening',
+        speakers:[
+          {n:'Avi Yoshi', r:'VP Technologies, CTO & Interim GM | Microsoft Israel'},
+          {n:'Michal Braverman-Blumenstyk', r:'Corporate Vice President | Microsoft; CTO of Microsoft Security & Managing Director | Microsoft Israel R&D'}
+        ]},
+      { id:'m2', time:'9:45–11:00', title:'Becoming Frontier: Framework for Success to Become Frontier Companies Through AI Transformation and Human Ambition',
+        speakers:[
+          {n:'Adi Crystal', r:'Enterprise Commercial Lead, VP Sales | Microsoft Israel'},
+          {n:'Ben Haklai', r:'National Technology Officer | Microsoft Israel'},
+          {n:'Gadi Ganon', r:'Chief AI Officer | Bank Hapoalim'},
+          {n:'Omer Perez', r:'General Manager | Wonderful'}
+        ]},
+      { id:'m3', time:'~11:15', title:'Partner Spotlight: Secure AI and the Data that Powers It',
+        speakers:[{n:'Or Emanuel', r:'SVP Product Management | Varonis'}]},
+      { id:'m4', time:'~11:30', title:'Customer Spotlight: How Amdocs Became an AI Frontier Company with Microsoft',
+        speakers:[
+          {n:'Gil Rosen', r:'CMO | Amdocs'},
+          {n:'Shimrit Danino', r:'Principal Global Account Manager | Microsoft Israel'}
+        ]},
+      { id:'m5', time:'12:00', title:'Breakout Sessions Begin — Choose Your Adventure',
+        isBreak:true, speakers:[] }
+    ]
+  },
+  {
+    id:'dev', name:'Developers', hall:'Hall B', color:'#0078D4',
+    sessions:[
+      { id:'d1', time:'12:00–12:45', title:'GitHub Copilot and Squads in the Developer Workflow',
+        speakers:[
+          {n:'Tamir Dresher', r:'Principal Engineer | Microsoft R&D'},
+          {n:'Tor Truk', r:'Senior Product Manager | Microsoft R&D'},
+          {n:'Yoav Lax', r:'AI Solutions Architect | Varonis'},
+          {n:'Moti Malka', r:'Head of Cloud Solutions | UBTECH'},
+          {n:'Or Shohat', r:'Senior Cloud & AI Architect | UBTECH'}
+        ]},
+      { id:'d2', time:'12:45–13:15', title:'Building Enterprise-Ready AI Agents with Microsoft Foundry',
+        speakers:[
+          {n:'Or Sharon', r:'Solution Engineer | Microsoft'},
+          {n:'Batel Zohar', r:'Senior Cloud and AI Specialist | Microsoft'},
+          {n:'Nave Cohen', r:'AI Engineering Lead | Monday'}
+        ]},
+      { id:'d3', time:'13:15–13:45', title:'Run AI at Scale: Product Lessons from Wonderful and Microsoft',
+        speakers:[{n:'Omer Perez', r:'GM Israel | Wonderful'}]},
+      { id:'d4', time:'13:45–14:05', title:'Securing AI Agents with Microsoft Defender',
+        speakers:[
+          {n:'Asaf Nakash', r:'Principal Product Manager | Microsoft Defender'},
+          {n:'Amit Magen Medina', r:'Security Researcher | Microsoft Defender'}
+        ]},
+      { id:'db1', time:'14:05–14:30', title:'Break', isBreak:true, speakers:[] },
+      { id:'d5', time:'14:30–15:15', title:'Enable Agentic AI Apps with a Unified Data Estate in Microsoft Fabric',
+        speakers:[
+          {n:'Meital Taran-Gutman', r:'Principal Group PM Manager | Microsoft'},
+          {n:'Meny Kobel', r:'Senior Cloud Solution Architect, Data & AI | Microsoft'}
+        ]},
+      { id:'d6', time:'15:15–15:30', title:'Panel Discussion: Microsoft × NVIDIA × Anthropic AI Partnerships',
+        speakers:[
+          {n:'Tomer Simon', r:'Partner Chief Scientist | Microsoft R&D'},
+          {n:'Arik Kol', r:'Senior Director, Inception Startup Programs Lead in Israel | NVIDIA'},
+          {n:'Adi Stein Ben-Nun', r:'Cloud & AI GTM, EMEA | Microsoft'}
+        ]},
+      { id:'d7', time:'15:40–15:55', title:'Microsoft Build //localhost: Tel Aviv',
+        speakers:[
+          {n:'Marina Marenkov', r:'Senior Cloud and AI Specialist | Microsoft'},
+          {n:'Tzahi Ariel', r:'Senior Cloud Solution Architect App & AI | Microsoft'},
+          {n:'Isam Abu Fool', r:'Cloud Solution Architects Team Leader | Microsoft'},
+          {n:'Rotem Levi', r:'Senior Cloud Solution Architect App & AI | Microsoft'},
+          {n:'Dotan Paz', r:'Senior Cloud Solution Architect | Microsoft'}
+        ]}
+    ]
+  },
+  {
+    id:'industry', name:'Industry', hall:'Hall E', color:'#107C10',
+    sessions:[
+      { id:'i1', time:'12:00–12:10', title:'Opening',
+        speakers:[
+          {n:'Eti Leshem', r:'Sr. Account Tech Strategist | Microsoft'},
+          {n:'Hadar Locker-Adar', r:'AI Business Solution Marketing Lead | Microsoft Europe, Middle East and Africa'}
+        ]},
+      { id:'i2', time:'12:10–12:55', title:'Becoming a Frontier Firm with Copilot and Agents',
+        speakers:[
+          {n:'Tamir Levy', r:'AI Specialist | Microsoft Israel'},
+          {n:'Inbal Peled', r:'AI Solution Engineer | Microsoft Israel'},
+          {n:'Roei Bruchim', r:'Cloud Solution Architect | Microsoft Israel'},
+          {n:'Ellah Chodorov', r:'Head of Digital Workforce CoE | Teva Pharmaceuticals'}
+        ]},
+      { id:'i3', time:'12:55–13:40', title:'How Organizations Make AI Real',
+        speakers:[
+          {n:'Adar Bitan', r:'VP Technology, Enterprise AI & Transformation | Paz Group'},
+          {n:'Annia Sorokin', r:'CDO | Strauss Group'},
+          {n:'Shlomi Ambar', r:'CTO | Maccabi Healthcare Services'}
+        ]},
+      { id:'i4', time:'13:40–14:10', title:'Copilot to Agents: Your AI Journey, Fully Equipped',
+        speakers:[
+          {n:'Dana Mazuz Alfasi', r:'AI & Strategy Business Solution Lead | UBTECH'},
+          {n:'Nati Papirovich', r:'Head of AI & Business Solutions | UBTECH'},
+          {n:'Liraz Landsberg', r:'Change Management Consultant Leader | UBTECH'}
+        ]},
+      { id:'ib1', time:'14:10–14:25', title:'Break', isBreak:true, speakers:[] },
+      { id:'i5', time:'14:25–15:10', title:'Boost Impact with AI Apps and Agents',
+        speakers:[{n:'Joseph Yedidia', r:'Senior Consultant, Cloud & AI | Microsoft Israel'}]},
+      { id:'i6', time:'15:10–15:30', title:'Becoming Frontier: Empowering AI Adoption Through Skills Development',
+        speakers:[
+          {n:'Joseph Yedidia', r:'Senior Consultant, Cloud & AI | Microsoft Israel'},
+          {n:'Maria Mejinsky Gottlieb', r:'Senior Cloud Solution Architect | Microsoft Israel'},
+          {n:'Yakir Rabinue', r:'Senior Solution Engineer | Microsoft Israel'}
+        ]}
+    ]
+  },
+  {
+    id:'digital', name:'Digital Native', hall:'Halls K, L, M', color:'#7B2FBE',
+    sessions:[
+      { id:'dn1', time:'12:00–12:25', title:'Building Moats in the Agentic Era – VC Perspectives',
+        speakers:[
+          {n:'Yossi Shakui', r:'Director Digital Native | Microsoft'},
+          {n:'Ariel Cohen', r:'Senior GTM AI & Cloud, Digital Native | Microsoft'},
+          {n:'Amit Karp', r:'Partner | Bessemer Venture Partners'},
+          {n:'Barak Schoster Goihman', r:'Partner | Battery Ventures'},
+          {n:'Ori Barzilay', r:'Partner | Team8'},
+          {n:'Nofar Amikam', r:'Managing Partner | Glilot Capital'},
+          {n:'Hila Rom', r:'Managing Partner | Future First'}
+        ]},
+      { id:'dn2', time:'12:25–12:45', title:'Building Moats in the Agentic Era – Startup Perspectives',
+        speakers:[
+          {n:'Anat Gil', r:'Regional Director Software Companies Lead | Microsoft Europe South'},
+          {n:'Sagi Grimberg', r:'VP Architecture | VAST Data'},
+          {n:'Melissa Zeloof', r:'CMO | Wonderful'},
+          {n:'Erez Shilon', r:'VP AI Products | Gong'}
+        ]},
+      { id:'dn3', time:'12:45–13:05', title:'Breaking the Playbook: How GTM Partnerships Really Win',
+        speakers:[
+          {n:'Maggie Sorek', r:'Partners Segment Lead | Microsoft'},
+          {n:'Roi Tavor', r:'CRO | Wonderful'}
+        ]},
+      { id:'dn4', time:'13:05–13:35', title:'Learn from the Eon Playbook: Fireside Chat',
+        speakers:[
+          {n:'Ron Kimchi', r:'Co-Founder & CTO | Eon'},
+          {n:'Hector Garcia Tellado', r:'CTO & GM | Microsoft Europe South'}
+        ]},
+      { id:'dn5', time:'13:35–14:20', title:'Product Integration Pathways – How Integration Became a Growth Engine',
+        speakers:[
+          {n:'Nir Alfandary', r:'Digital Native Lead | Microsoft'},
+          {n:'Hadas Topor Cohen', r:'Principal Group Product Manager | Microsoft'},
+          {n:'Shay Gadidi', r:'Deputy CTO | Zenity'},
+          {n:'Ariel Negrin', r:'Head of Global Partnership | Upwind'},
+          {n:'Rotem Cohen Gadol', r:'Co-Founder & CTO | Seemplicity'},
+          {n:'Nitzan Bar', r:'CTO | Hyro'}
+        ]},
+      { id:'dnb1', time:'14:20–14:45', title:'Break', isBreak:true, speakers:[] },
+      { id:'dn6', time:'14:45–15:15', title:'Multiplier Effect: Maximize Cloud, AI and GTM Value Through Partnership',
+        speakers:[
+          {n:'Yuval Shein', r:'VP of Partnership & Alliances | Sela'},
+          {n:'Assaf Jacoby', r:'VP Cloud | Sela'},
+          {n:'Oded Sagie', r:'SVP Product and Technology | Aquant'}
+        ]},
+      { id:'dn7', time:'15:15–16:00', title:'Roundtables – GTM & Co-Sell, Product Integration (Copilot, Foundry)',
+        speakers:[] }
+    ]
+  },
+  {
+    id:'security', name:'Security', hall:'Halls F, G, H', color:'#E05C00',
+    sessions:[
+      { id:'sl0', isLabel:true, title:'Opening · Hall F' },
+      { id:'s0a', time:'12:00–12:45', title:'Security in the Age of AI – Opening Keynote',
+        speakers:[
+          {n:'Yossi Karadi', r:'Director General | Israel National Cyber Directorate'},
+          {n:'Tamir Raviv', r:'VP Microsoft Security | Microsoft Israel Development Center'},
+          {n:'Itzik Tzalal', r:'Microsoft Security GTM Manager | Microsoft Israel'}
+        ]},
+      { id:'s0b', time:'12:45–13:05', title:'Modernize Faster and Securely for AI, with AI',
+        speakers:[
+          {n:'Haim Inger', r:'CTO | Claibit'},
+          {n:'Tamir Obergot', r:'Account Technology Strategist | Microsoft Israel'}
+        ]},
+      { id:'sb0', time:'13:05–13:30', title:'Break', isBreak:true, speakers:[] },
+
+      { id:'sl1', isLabel:true, title:'Security Track 1 – AI for Security · Hall F' },
+      { id:'s1a', time:'13:30–13:50', title:'Security Copilot: Your GenAI-Powered Path to Better Security',
+        sub:'AI for Security',
+        speakers:[{n:'Aaron Joseph', r:'Cybersecurity Specialist | Microsoft Israel'}]},
+      { id:'s1b', time:'13:50–14:20', title:'Beyond the Prompt: Secure Non-Human Identities Behind AI Agents',
+        sub:'AI for Security',
+        speakers:[{n:'Semion Vasilevitsky', r:'Security Researcher | Sempenis'}]},
+      { id:'s1c', time:'14:20–15:10', title:'End-to-End Security in the Age of Agentic AI',
+        sub:'AI for Security',
+        speakers:[
+          {n:'Yogev Daniel', r:'Cybersecurity Cloud Solution Architect | Microsoft Israel'},
+          {n:'Tomer Katsin', r:'Cybersecurity Cloud Solution Architect | Microsoft Israel'}
+        ]},
+      { id:'sb1', time:'15:10–15:45', title:'Break', isBreak:true, speakers:[] },
+      { id:'s1d', time:'15:45–16:30', title:'The Next-Gen SOC: Humans & Agentic AI in Defender',
+        sub:'AI for Security',
+        speakers:[
+          {n:'Yinon Gindi', r:'Cybersecurity Cloud Solution Architect | Microsoft Israel'},
+          {n:'Shira Krasner', r:'Cybersecurity Cloud Solution Architect | Microsoft Israel'}
+        ]},
+
+      { id:'sl2', isLabel:true, title:'Security Track 2 – Security for AI · Hall G' },
+      { id:'s2a', time:'13:30–13:50', title:'Microsoft Agent Framework for Next-Gen Multi-Agent Solutions',
+        sub:'Security for AI',
+        speakers:[{n:'Eyal Regev', r:'Cybersecurity Specialist | Microsoft Israel'}]},
+      { id:'s2b', time:'13:50–14:20', title:'How Upwind and Microsoft Secure AI Native Apps in the Zero-Day Era',
+        sub:'Security for AI',
+        speakers:[{n:'Lavi Ferdman', r:'Co-Founder & SVP of Growth | Upwind'}]},
+      { id:'s2c', time:'14:20–15:05', title:'Microsoft Agent 365 Security & Governance Controls',
+        sub:'Security for AI',
+        speakers:[
+          {n:'Adi Nae Gamliel', r:'Cybersecurity Specialist | Microsoft Israel'},
+          {n:'Eyal Regev', r:'Cybersecurity Specialist | Microsoft Israel'}
+        ]},
+      { id:'s2d', time:'15:05–15:25', title:'Build Trustworthy AI with Systematic Evaluations in Microsoft Foundry',
+        sub:'Security for AI',
+        speakers:[
+          {n:'Eyal Regev', r:'Cybersecurity Specialist | Microsoft Israel'},
+          {n:'Adi Nae Gamliel', r:'Cybersecurity Specialist | Microsoft Israel'},
+          {n:'Yury Kissin', r:'Cloud Solution Architect | Microsoft Israel'},
+          {n:'Shira Krasner', r:'Cybersecurity Cloud Solution Architect | Microsoft Israel'},
+          {n:'Oded Waiser', r:'Cybersecurity Solution Engineer | Microsoft Israel'}
+        ]},
+      { id:'sb2', time:'15:25–15:45', title:'Break', isBreak:true, speakers:[] },
+      { id:'s2e', time:'15:45–16:30', title:'Unlocking Scalable AI Innovation with Microsoft Agent 365',
+        sub:'Security for AI',
+        speakers:[
+          {n:'Yury Kissin', r:'Cloud Solution Architect | Microsoft Israel'},
+          {n:'Oded Waiser', r:'Cybersecurity Solution Engineer | Microsoft Israel'}
+        ]},
+
+      { id:'sl3', isLabel:true, title:'Security Track 3 – Data & Cloud Security · Hall H' },
+      { id:'s3a', time:'13:30–13:50', title:'Securing Your Data in the Era of AI with Microsoft Purview',
+        sub:'Data & Cloud Security',
+        speakers:[
+          {n:'Miki Italiano', r:'Cybersecurity Solution Specialist | Microsoft Israel'},
+          {n:'Liron Raveh', r:'VP of Product | Varonis'}
+        ]},
+      { id:'s3b', time:'13:50–14:20', title:'Protect the Data that Powers AI with Microsoft and Varonis',
+        sub:'Data & Cloud Security',
+        speakers:[
+          {n:'Avihai Hajaj', r:'Co-Founder & CTO | CloudEdge'},
+          {n:'Oshri Dahan', r:'Co-Founder, AI & Innovation Lead | CloudEdge'}
+        ]},
+      { id:'s3c', time:'14:20–14:50', title:'Build Private AI Agents End-to-End',
+        sub:'Data & Cloud Security',
+        speakers:[
+          {n:'Katia Loza', r:'Cybersecurity Solution Engineer | Microsoft Israel'},
+          {n:'Marem Goldshmiit', r:'Cybersecurity Cloud Solution Architect | Microsoft Israel'},
+          {n:'Erez Epstein', r:'Cybersecurity Solution Engineer | Microsoft Israel'}
+        ]},
+      { id:'s3d', time:'14:50–15:35', title:'Safeguarding Your Data in the Age of AI',
+        sub:'Data & Cloud Security',
+        speakers:[
+          {n:'Adir Moshe', r:'Cybersecurity Cloud Solution Architect | Microsoft Israel'},
+          {n:'Itzik Tzalal', r:'Solution Engineer | Microsoft Israel'}
+        ]},
+      { id:'sb3', time:'15:35–15:55', title:'Break', isBreak:true, speakers:[] },
+      { id:'s3e', time:'15:55–16:40', title:'Windows + Copilot: Secure AI Agents Woven into Daily Work',
+        sub:'Data & Cloud Security',
+        speakers:[] }
+    ]
+  }
+];
+
+// ── State ─────────────────────────────────────────────────────────────────────
+let S = {
+  track: 'main',
+  starred: new Set(),
+  editing: null,
+  drawerOpen: false,
+  data: deepClone(SOURCE)
+};
+
+function deepClone(x) { return JSON.parse(JSON.stringify(x)); }
+
+function load() {
+  try {
+    const raw = localStorage.getItem('msai26');
+    if (!raw) return;
+    const p = JSON.parse(raw);
+    if (p.starred) S.starred = new Set(p.starred);
+    if (p.track) S.track = p.track;
+    if (p.data) S.data = p.data;
+  } catch(e) {}
+}
+
+function save() {
+  try {
+    localStorage.setItem('msai26', JSON.stringify({
+      starred: [...S.starred],
+      track: S.track,
+      data: S.data
+    }));
+  } catch(e) {}
+}
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+function esc(s) {
+  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function trackById(id) { return S.data.find(t => t.id === id); }
+
+function sessionAndTrack(sid) {
+  for (const t of S.data) {
+    const s = t.sessions.find(x => x.id === sid);
+    if (s) return {s, t};
+  }
+  return null;
+}
+
+function parseMinutes(timeStr) {
+  if (!timeStr) return 9999;
+  const m = String(timeStr).match(/(\d+):(\d+)/);
+  if (!m) return 9999;
+  return +m[1] * 60 + +m[2];
+}
+
+// ── Render ────────────────────────────────────────────────────────────────────
+function renderAll() {
+  renderTabs();
+  renderSessions();
+  renderDrawer();
+}
+
+function renderTabs() {
+  document.getElementById('tabs').innerHTML = S.data.map(t => `
+    <button class="tab ${t.id === S.track ? 'active' : ''}"
+            style="--tc:${t.color}"
+            onclick="switchTrack('${t.id}')">
+      <span class="tab-pip"></span>
+      ${esc(t.name)}
+      <span class="tab-hall">${esc(t.hall)}</span>
+    </button>`).join('');
+}
+
+function renderSessions() {
+  document.getElementById('body-wrap').className = 'body-wrap' + (S.drawerOpen ? ' drawer-open' : '');
+  const track = trackById(S.track);
+  if (!track) return;
+
+  const cards = track.sessions.map(s => renderCard(s, track)).join('');
+  document.getElementById('sessions-pane').innerHTML = `
+    <div class="track-banner" style="--tc:${track.color}">
+      <div class="track-bar"></div>
+      <div>
+        <div class="track-banner-name">${esc(track.name)} Track</div>
+        <div class="track-banner-hall">${esc(track.hall)} · Microsoft AI Tour Tel Aviv</div>
+      </div>
+    </div>
+    ${cards}`;
+}
+
+function renderCard(s, track) {
+  if (s.isLabel) {
+    return `<div class="sec-label">${esc(s.title)}</div>`;
+  }
+
+  const starred = S.starred.has(s.id);
+  const editing = S.editing === s.id;
+  const isBreak = !!s.isBreak;
+  const tc = track.color;
+
+  if (editing) {
+    const spText = (s.speakers||[]).map(x => `${x.n} | ${x.r}`).join('\n');
+    return `
+      <div class="card" id="card-${s.id}" style="--tc:${tc}">
+        <div class="card-stripe"></div>
+        <div class="edit-wrap">
+          <div class="ef-row">
+            <div class="ef-col tc">
+              <div class="ef-label">Time</div>
+              <input class="ef-input" id="et-${s.id}" value="${esc(s.time||'')}">
+            </div>
+            <div class="ef-col">
+              <div class="ef-label">Title</div>
+              <input class="ef-input" id="en-${s.id}" value="${esc(s.title||'')}">
+            </div>
+          </div>
+          <div class="ef-col" style="margin-bottom:10px">
+            <div class="ef-label">Speakers — one per line: Name | Role</div>
+            <textarea class="ef-input" id="es-${s.id}">${esc(spText)}</textarea>
+          </div>
+          <div class="ef-btns">
+            <button class="ef-save" onclick="saveEdit('${s.id}')">Save</button>
+            <button class="ef-cancel" onclick="cancelEdit()">Cancel</button>
+          </div>
+        </div>
+      </div>`;
+  }
+
+  const speakersHtml = (s.speakers||[]).length
+    ? `<div class="card-speakers">${s.speakers.map(x =>
+        `<div><b>${esc(x.n)}</b>${x.r ? `<em> · ${esc(x.r)}</em>` : ''}</div>`
+      ).join('')}</div>`
+    : '';
+
+  const subtag = s.sub
+    ? `<div class="card-subtag" style="background:${tc}">${esc(s.sub)}</div>`
+    : '';
+
+  return `
+    <div class="card ${starred ? 'starred' : ''} ${isBreak ? 'is-break' : ''}"
+         id="card-${s.id}" style="--tc:${tc}">
+      <div class="card-stripe"></div>
+      <div class="card-body">
+        ${s.time ? `<div class="card-time">${esc(s.time)}</div>` : ''}
+        ${subtag}
+        <div class="card-title">${esc(s.title)}</div>
+        ${speakersHtml}
+      </div>
+      ${!isBreak ? `
+      <div class="card-acts">
+        <button class="act ${starred ? 'star-on' : ''}"
+                onclick="toggleStar('${s.id}')"
+                title="${starred ? 'Remove from agenda' : 'Add to agenda'}"
+                aria-label="${starred ? 'Remove from agenda' : 'Add to agenda'}">★</button>
+        <button class="act"
+                onclick="startEdit('${s.id}')"
+                title="Edit"
+                aria-label="Edit session"
+                style="font-size:16px">✎</button>
+      </div>` : ''}
+    </div>`;
+}
+
+function renderDrawer() {
+  document.getElementById('drawer').className = 'drawer' + (S.drawerOpen ? ' open' : '');
+  const count = S.starred.size;
+  document.getElementById('agenda-count').textContent = count;
+  document.getElementById('drawer-sub').textContent = count
+    ? `${count} session${count !== 1 ? 's' : ''} in your agenda`
+    : 'Select sessions to build your day';
+
+  // Gather starred sessions
+  const items = [];
+  for (const t of S.data) {
+    for (const s of t.sessions) {
+      if (s.isLabel || s.isBreak) continue;
+      if (S.starred.has(s.id)) items.push({s, t});
+    }
+  }
+  items.sort((a, b) => parseMinutes(a.s.time) - parseMinutes(b.s.time));
+
+  const content = document.getElementById('agenda-content');
+  if (!items.length) {
+    content.innerHTML = `
+      <div class="drawer-empty">
+        <div class="drawer-empty-icon">★</div>
+        <div class="drawer-empty-txt">Tap ★ on any session<br>to add it here</div>
+      </div>`;
+    return;
+  }
+
+  content.innerHTML = items.map(({s, t}) => `
+    <div class="ag-item">
+      <div class="ag-time">${esc(s.time||'')}</div>
+      <div class="ag-dot" style="background:${t.color}"></div>
+      <div class="ag-content">
+        <div class="ag-title">${esc(s.title)}</div>
+        <div class="ag-track">${esc(t.name)} · ${esc(t.hall)}</div>
+      </div>
+      <button class="ag-rm" onclick="toggleStar('${s.id}')" title="Remove" aria-label="Remove from agenda">×</button>
+    </div>`).join('');
+}
+
+// ── Actions ───────────────────────────────────────────────────────────────────
+function switchTrack(id) {
+  S.track = id;
+  S.editing = null;
+  save();
+  renderAll();
+}
+
+function toggleStar(id) {
+  if (S.starred.has(id)) S.starred.delete(id);
+  else S.starred.add(id);
+  save();
+  renderAll();
+}
+
+function toggleDrawer() {
+  S.drawerOpen = !S.drawerOpen;
+  renderAll();
+}
+
+function startEdit(id) {
+  S.editing = id;
+  renderAll();
+  setTimeout(() => {
+    const el = document.getElementById('en-' + id);
+    if (el) el.focus();
+  }, 40);
+}
+
+function cancelEdit() {
+  S.editing = null;
+  renderAll();
+}
+
+function saveEdit(id) {
+  const time  = document.getElementById('et-' + id).value.trim();
+  const title = document.getElementById('en-' + id).value.trim();
+  const raw   = document.getElementById('es-' + id).value.trim();
+  const speakers = raw
+    ? raw.split('\n').filter(l => l.trim()).map(l => {
+        const parts = l.split('|');
+        return { n: parts[0].trim(), r: (parts[1]||'').trim() };
+      })
+    : [];
+
+  for (const t of S.data) {
+    const s = t.sessions.find(x => x.id === id);
+    if (s) { s.time = time; s.title = title; s.speakers = speakers; break; }
+  }
+  S.editing = null;
+  save();
+  renderAll();
+}
+
+function resetData() {
+  if (!confirm('Reset all edits to the original schedule? This cannot be undone.')) return;
+  S.data = deepClone(SOURCE);
+  S.editing = null;
+  save();
+  renderAll();
+}
+
+// ── Boot ──────────────────────────────────────────────────────────────────────
+load();
+renderAll();
+</script>
